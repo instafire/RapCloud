@@ -259,3 +259,25 @@ test('store tracks follows, saves, comments, and messages', () => {
         fs.rmSync(rootDir, { recursive: true, force: true });
     }
 });
+
+test('corrupt JSON data files are preserved instead of overwritten', () => {
+    const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rapr-store-'));
+    try {
+        fs.writeFileSync(path.join(rootDir, 'users.json'), '{not json', 'utf8');
+        fs.writeFileSync(path.join(rootDir, 'database.json'), '{"wrong":"shape"}', 'utf8');
+
+        const store = new JsonStore(rootDir);
+
+        const preserved = fs.readdirSync(rootDir).filter((name) => name.includes('.corrupt-'));
+        assert.equal(preserved.length, 2);
+        const preservedContents = preserved
+            .map((name) => fs.readFileSync(path.join(rootDir, name), 'utf8'))
+            .sort();
+        assert.deepEqual(preservedContents, ['{"wrong":"shape"}', '{not json']);
+        assert.deepEqual(store.readUsers(), {});
+        assert.deepEqual(JSON.parse(fs.readFileSync(path.join(rootDir, 'users.json'), 'utf8')), {});
+        assert.deepEqual(JSON.parse(fs.readFileSync(path.join(rootDir, 'database.json'), 'utf8')), []);
+    } finally {
+        fs.rmSync(rootDir, { recursive: true, force: true });
+    }
+});
