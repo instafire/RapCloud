@@ -197,6 +197,52 @@ function moveUploadedVideo(file) {
     };
 }
 
+function createRateLimiter(maxReq, windowMs, banMs, options = {}) {
+    // Each limiter owns its buckets: sharing one Map across the auth,
+    // upload, and general limiters double-counted every auth/upload
+    // request (its own limiter plus the general /api limiter) and let a
+    // ban from one limiter block the others.
+    const buckets = new Map();
+    const maxBuckets = options.maxBuckets || 1024;
+    const nowFn = options.now || Date.now;
+
+    function pruneExpired(now) {
+        for (const [ip, bucket] of buckets) {
+            const banExpired = bucket.banUntil <= now;
+            const hitsExpired = bucket.hits.every((t) => now - t >= windowMs);
+            if (banExpired && hitsExpired) {
+                buckets.delete(ip);
+            }
+        }
+    }
+
+    function rateLimit(req, res, next) {
+        const ip = req.ip || req.connection?.remoteAddress || 'unknown';
+        const now = nowFn();
+        if (buckets.size > maxBuckets) {
+            pruneExpired(now);
+        }
+        if (!buckets.has(ip)) {
+            buckets.set(ip, { hits: [], banUntil: 0 });
+        }
+        const bucket = buckets.get(ip);
+        if (bucket.banUntil > now) {
+            return res.status(429).json({ success: false, message: 'Too many requests. Slow down.' });
+        }
+        bucket.hits = bucket.hits.filter((t) => now - t < windowMs);
+        if (bucket.hits.length >= maxReq) {
+            bucket.banUntil = now + banMs;
+            bucket.hits = [];
+            return res.status(429).json({ success: false, message: 'Too many requests. Slow down.' });
+        }
+        bucket.hits.push(now);
+        return next();
+    }
+
+    rateLimit.buckets = buckets;
+    return rateLimit;
+}
+
 function buildApp(options = {}) {
     ensureDirectories();
 
@@ -214,33 +260,11 @@ function buildApp(options = {}) {
     });
     app._store = store;
 
-    const rateLimitBuckets = new Map();
-    function rateLimit(maxReq, windowMs, banMs) {
-        return function rl(req, res, next) {
-            const ip = req.ip || req.connection.remoteAddress || 'unknown';
-            const now = Date.now();
-            if (!rateLimitBuckets.has(ip)) {
-                rateLimitBuckets.set(ip, { hits: [], banUntil: 0 });
-            }
-            const bucket = rateLimitBuckets.get(ip);
-            if (bucket.banUntil > now) {
-                return res.status(429).json({ success: false, message: 'Too many requests. Slow down.' });
-            }
-            bucket.hits = bucket.hits.filter((t) => now - t < windowMs);
-            if (bucket.hits.length >= maxReq) {
-                bucket.banUntil = now + banMs;
-                bucket.hits = [];
-                return res.status(429).json({ success: false, message: 'Too many requests. Slow down.' });
-            }
-            bucket.hits.push(now);
-            next();
-        };
-    }
     // Path-specific rate limits: auth strict, upload strict, interact moderate, general loose
-    app.use('/api/auth', rateLimit(10, 10000, 30000));
-    app.use('/api/finalize', rateLimit(10, 10000, 30000));
-    app.use('/api/import', rateLimit(10, 10000, 30000));
-    app.use('/api', rateLimit(100, 10000, 15000));
+    app.use('/api/auth', createRateLimiter(10, 10000, 30000));
+    app.use('/api/finalize', createRateLimiter(10, 10000, 30000));
+    app.use('/api/import', createRateLimiter(10, 10000, 30000));
+    app.use('/api', createRateLimiter(100, 10000, 15000));
 
     const upload = multer({
         dest: UPLOADS_DIR,
@@ -947,5 +971,6 @@ if (require.main === module) {
 
 module.exports = {
     buildApp,
+    createRateLimiter,
     startServer
 };

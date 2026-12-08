@@ -5,7 +5,7 @@ const os = require('os');
 const path = require('path');
 
 process.env.AUTH_SECRET = 'rapcloud-test-auth-secret-0123456789abcdef';
-const { buildApp } = require('../server');
+const { buildApp, createRateLimiter } = require('../server');
 const { JsonStore } = require('../lib/store');
 const { createAuthToken } = require('../lib/auth');
 
@@ -287,4 +287,33 @@ test('server routes support the core publishing and social flows', async (t) => 
     });
     assert.equal(result.response.status, 200);
     assert.equal(result.data.success, true);
+});
+
+test('rate limiter buckets are per-limiter and expired buckets are pruned', () => {
+    let now = 1000000;
+    const options = { maxBuckets: 2, now: () => now };
+    const strict = createRateLimiter(1, 10000, 30000, options);
+    const loose = createRateLimiter(100, 10000, 15000, options);
+
+    function call(limiter, ip) {
+        let status = 200;
+        const res = {
+            status(code) { status = code; return this; },
+            json() { return this; }
+        };
+        limiter({ ip, connection: {} }, res, () => {});
+        return status;
+    }
+
+    assert.equal(call(strict, '203.0.113.1'), 200);
+    assert.equal(call(strict, '203.0.113.1'), 429);
+    // A ban in the strict limiter must not leak into the loose limiter.
+    assert.equal(call(loose, '203.0.113.1'), 200);
+
+    call(loose, '203.0.113.2');
+    call(loose, '203.0.113.3');
+    assert.equal(loose.buckets.size, 3);
+    now += 20000;
+    call(loose, '203.0.113.4');
+    assert.equal(loose.buckets.size, 1);
 });
