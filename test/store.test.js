@@ -281,3 +281,18 @@ test('corrupt JSON data files are preserved instead of overwritten', () => {
         fs.rmSync(rootDir, { recursive: true, force: true });
     }
 });
+
+test('a data path that cannot be read is not quarantined or replaced', () => {
+    const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rapr-store-'));
+    const usersPath = path.join(rootDir, 'users.json');
+    try {
+        fs.mkdirSync(usersPath);
+        fs.writeFileSync(path.join(usersPath, 'keep.txt'), 'existing data', 'utf8');
+
+        assert.throws(() => new JsonStore(rootDir), { code: 'EISDIR' });
+        assert.equal(fs.readFileSync(path.join(usersPath, 'keep.txt'), 'utf8'), 'existing data');
+        assert.equal(fs.readdirSync(rootDir).some((name) => name.includes('.corrupt-')), false);
+    } finally {
+        fs.rmSync(rootDir, { recursive: true, force: true });
+    }
+});
