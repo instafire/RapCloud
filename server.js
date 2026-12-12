@@ -203,8 +203,11 @@ function createRateLimiter(maxReq, windowMs, banMs, options = {}) {
     // request (its own limiter plus the general /api limiter) and let a
     // ban from one limiter block the others.
     const buckets = new Map();
-    const maxBuckets = options.maxBuckets || 1024;
+    const pruneThreshold = options.maxBuckets || 1024;
     const nowFn = options.now || Date.now;
+    // Under a busy window, most buckets are still active. At most scan
+    // once per window instead of walking every bucket on each request.
+    let nextPruneAt = -Infinity;
 
     function pruneExpired(now) {
         for (const [ip, bucket] of buckets) {
@@ -219,8 +222,9 @@ function createRateLimiter(maxReq, windowMs, banMs, options = {}) {
     function rateLimit(req, res, next) {
         const ip = req.ip || req.connection?.remoteAddress || 'unknown';
         const now = nowFn();
-        if (buckets.size > maxBuckets) {
+        if (buckets.size > pruneThreshold && now >= nextPruneAt) {
             pruneExpired(now);
+            nextPruneAt = now + windowMs;
         }
         if (!buckets.has(ip)) {
             buckets.set(ip, { hits: [], banUntil: 0 });

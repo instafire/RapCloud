@@ -313,7 +313,20 @@ test('rate limiter buckets are per-limiter and expired buckets are pruned', () =
     call(loose, '203.0.113.2');
     call(loose, '203.0.113.3');
     assert.equal(loose.buckets.size, 3);
+
+    // Exercise the pruning cadence with the same deterministic clock.
+    let scans = 0;
+    const iterate = loose.buckets[Symbol.iterator].bind(loose.buckets);
+    loose.buckets[Symbol.iterator] = () => {
+        scans++;
+        return iterate();
+    };
+    call(loose, '203.0.113.4');
+    call(loose, '203.0.113.4');
+    assert.equal(scans, 1);
+
     now += 20000;
     call(loose, '203.0.113.4');
+    assert.equal(scans, 2);
     assert.equal(loose.buckets.size, 1);
 });
