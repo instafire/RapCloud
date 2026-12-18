@@ -210,6 +210,10 @@ function buildApp(options = {}) {
     app.use((req, res, next) => {
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        // Clickjacking: only RapCloud itself may frame its pages.
+        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+        // The app never uses these device APIs; deny them outright.
+        res.setHeader('Permissions-Policy', 'geolocation=(), payment=(), usb=()');
         next();
     });
     app._store = store;
@@ -880,6 +884,19 @@ function buildApp(options = {}) {
         res.sendFile(path.join(PUBLIC_DIR, 'sitemap.xml'));
     });
 
+    // Serve the service worker from the root path so its scope is '/'.
+    // A worker served from /assets/sw.js can only control /assets/*,
+    // which left the PWA unable to manage the app itself.
+    app.get('/sw.js', (req, res) => {
+        res.setHeader('Service-Worker-Allowed', '/');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.sendFile(path.join(PUBLIC_DIR, 'sw.js'));
+    });
+
+    app.get('/manifest.json', (req, res) => {
+        res.sendFile(path.join(PUBLIC_DIR, 'manifest.json'));
+    });
+
     app.use((err, req, res, next) => {
         if (req.file?.path) {
             safeUnlink(req.file.path);
@@ -900,10 +917,22 @@ function buildApp(options = {}) {
     return app;
 }
 
+// Socket.IO CORS: explicit allowlist when CORS_ORIGINS is set
+// (comma-separated). Production defaults to the live origin only;
+// local development stays open.
+function socketCorsOrigin() {
+    const configured = String(process.env.CORS_ORIGINS || '')
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean);
+    if (configured.length) return configured;
+    return process.env.NODE_ENV === 'production' ? ['https://rap.genznewz.com'] : '*';
+}
+
 function startServer() {
     const app = buildApp();
     const httpServer = createServer(app);
-    const io = new Server(httpServer, { cors: { origin: '*' } });
+    const io = new Server(httpServer, { cors: { origin: socketCorsOrigin() } });
     app.set('io', io);
 
     io.use((socket, next) => {

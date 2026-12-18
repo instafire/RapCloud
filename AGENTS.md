@@ -3,7 +3,7 @@
 ## Architecture
 - **Node server** (`server.js`) is the active app — Express on port 3001, JSON-file storage via `lib/store.js` (`JsonStore`). No MySQL needed.
 - **MySQL pool** in `db.js` is **unused** by Node. The PHP endpoints (`auth.php`, `feed.php`, etc.) use MySQL via `db.php` — these are legacy.
-- All client logic is inline in `index.html` (Tailwind CDN, Hammer.js, Font Awesome, Montserrat font).
+- All client logic is inline in `index.html`. Front-end libraries are **self-hosted** under `public/vendor/` (Tailwind precompiled CSS — rebuild with `npm run build:css`, Hammer.js, Font Awesome, Montserrat; Socket.IO client is served by the server at `/socket.io/socket.io.js`). No runtime CDN dependencies.
 - Core lib: `lib/auth.js` (custom HMAC-sha256 tokens, not JWT) and `lib/store.js` (JSON CRUD + social features).
 
 ## Commands
