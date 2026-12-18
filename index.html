@@ -97,7 +97,7 @@
     <style>
         /* --- CORE LAYOUT --- */
         body { background: #0a0a0a; color: white; font-family: 'Montserrat', sans-serif; overflow: hidden; margin: 0; -webkit-tap-highlight-color: transparent; }
-        #app-container { max-width: 480px; height: 100vh; margin: 0 auto; position: relative; background: #0a0a0a; overflow: hidden; display: flex; flex-direction: column; border-left: 1px solid #222; border-right: 1px solid #222; }
+        #app-container { max-width: 480px; height: 100vh; height: 100dvh; margin: 0 auto; position: relative; background: #0a0a0a; overflow: hidden; display: flex; flex-direction: column; border-left: 1px solid #222; border-right: 1px solid #222; }
 
         /* --- SCROLLBAR --- */
         * { -ms-overflow-style: none; scrollbar-width: none; }
@@ -251,13 +251,15 @@
         .user-list-item { display: flex; align-items: center; padding: 14px 16px; border-bottom: 1px solid #1a1a1a; cursor: pointer; transition: background 0.2s; }
         .user-list-item:hover { background: #141414; }
 
+        /* MODAL CLOSE: 44px minimum touch target (WCAG) regardless of utility size classes */
+        button[onclick^="closeModal"] { min-width: 44px; min-height: 44px; }
         /* NAV */
-        .bottom-nav { height: 80px; background: #0a0a0a; border-top: 1px solid #1a1a1a; display: flex; justify-content: space-around; align-items: center; z-index: 100; padding-bottom: 8px; padding-top: 4px; }
-        .nav-item { color: #444; font-size: 20px; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; min-width: 48px; }
-        .nav-item:hover { color: #888; }
+        .bottom-nav { min-height: 80px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; background: #0a0a0a; border-top: 1px solid #1a1a1a; display: flex; justify-content: space-around; align-items: center; z-index: 100; padding-bottom: 8px; padding-top: 4px; }
+        .nav-item { color: #a1a1aa; font-size: 20px; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; min-width: 48px; }
+        .nav-item:hover { color: #d4d4d8; }
         .nav-item.active { color: white; }
         .nav-item.active::after { content: ''; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 20px; height: 3px; background: #ef4444; border-radius: 2px; }
-        .nav-label { font-size: 8px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; opacity: 0.6; }
+        .nav-label { font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; opacity: 0.6; }
         .nav-item.active .nav-label { opacity: 1; color: #ef4444; }
         .studio-nav-btn { width: 48px; height: 48px; background: linear-gradient(135deg, #ef4444, #991b1b); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4); transform: translateY(-4px); transition: all 0.2s; }
         .studio-nav-btn:hover { transform: translateY(-6px) scale(1.05); box-shadow: 0 6px 20px rgba(239, 68, 68, 0.6); }
@@ -311,7 +313,7 @@
 
         .landing-grain { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: 0.03; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 256px; }
 
-        .landing-nav { position: fixed; top: 0; left: 0; width: 100%; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; z-index: 100; background: linear-gradient(180deg, rgba(10,10,10,0.95) 0%, transparent 100%); }
+        .landing-nav { position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; z-index: 100; background: linear-gradient(180deg, rgba(10,10,10,0.95) 0%, transparent 100%); }
         .landing-logo { font-size: 24px; font-weight: 900; font-style: italic; letter-spacing: -1px; }
         .landing-nav-links { display: flex; align-items: center; gap: 20px; }
         .landing-nav-link { font-size: 11px; font-weight: 700; color: #888; text-decoration: none; letter-spacing: 1px; text-transform: uppercase; transition: color 0.2s; cursor: pointer; }
@@ -641,7 +643,7 @@
             <i class="fas fa-search text-4xl text-gray-700 mb-4"></i>
             <p class="text-gray-500 text-xs font-bold tracking-widest mb-4">NO VIDEOS FOUND</p>
             <p class="text-gray-600 text-[10px] mb-6">Import a video in the Studio to get started.</p>
-            <button onclick="window.location.reload()" class="bg-white text-black px-6 py-2 rounded-full font-bold text-xs">REFRESH</button>
+            <button onclick="switchView('studio')" class="bg-red-600 text-white px-6 py-2 rounded-full font-bold text-xs mr-2">DROP YOUR FIRST VIDEO</button><button onclick="window.location.reload()" class="bg-white text-black px-6 py-2 rounded-full font-bold text-xs">REFRESH</button>
         </div>
     </div>
 
@@ -649,7 +651,7 @@
         <div class="sticky top-0 bg-black/95 z-20 p-4 border-b border-gray-900 backdrop-blur">
             <div class="relative mb-4">
                 <i class="fas fa-search absolute left-4 top-3.5 text-gray-500 text-xs"></i>
-                <input id="search-input" type="text" placeholder="Search hashtags, users..." onkeyup="handleSearch()" class="w-full bg-zinc-900 border border-zinc-800 rounded-full py-3 pl-10 pr-4 text-xs font-bold text-white outline-none focus:border-white">
+                <input id="search-input" type="text" placeholder="Search hashtags, users..." onkeyup="debouncedSearch()" class="w-full bg-zinc-900 border border-zinc-800 rounded-full py-3 pl-10 pr-4 text-xs font-bold text-white outline-none focus:border-white">
             </div>
         </div>
         <div class="p-4 pt-0">
@@ -659,6 +661,7 @@
                 <button onclick="openModal('challenge-modal'); loadChallenges()" class="tag-pill flex items-center gap-1"><i class="fas fa-trophy"></i> CHALLENGES</button>
                 <button onclick="openModal('battle-modal'); loadBattles()" class="tag-pill flex items-center gap-1" style="color:#ef4444;border-color:#ef4444"><i class="fas fa-fire"></i> BATTLES</button>
             </div>
+            <p id="search-results-status" class="hidden text-zinc-500 text-[11px] font-bold mb-2" role="status" aria-live="polite"></p>
             <div id="explore-results-users" class="mb-6 hidden"></div>
             <div id="explore-grid" class="explore-grid"></div>
         </div>
@@ -769,7 +772,7 @@
     <div id="user-list-modal" class="full-modal">
         <div class="p-4 pt-12 flex justify-between items-center border-b border-gray-800">
             <h3 class="font-black text-lg" id="user-list-title">USERS</h3>
-            <button onclick="closeModal('user-list-modal')" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
+            <button onclick="closeModal('user-list-modal')" aria-label="Close dialog" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
         </div>
         <div id="user-list-content" class="p-0 overflow-y-auto h-full"></div>
     </div>
@@ -777,7 +780,7 @@
     <div id="messages-modal" class="full-modal">
         <div class="p-4 pt-12 flex justify-between items-center border-b border-gray-800">
             <h3 class="font-black text-lg">MESSAGES</h3>
-            <button onclick="closeModal('messages-modal')" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
+            <button onclick="closeModal('messages-modal')" aria-label="Close dialog" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
         </div>
         <div id="inbox-list" class="p-4 overflow-y-auto h-full"></div>
     </div>
@@ -797,7 +800,7 @@
     <div id="edit-profile-modal" class="full-modal">
         <div class="p-4 pt-12 flex justify-between items-center border-b border-gray-800">
             <h3 class="font-black text-lg">EDIT PROFILE</h3>
-            <button onclick="closeModal('edit-profile-modal')" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
+            <button onclick="closeModal('edit-profile-modal')" aria-label="Close dialog" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
         </div>
         <div class="p-6 overflow-y-auto">
             <form id="profile-form" onsubmit="handleProfileUpdate(event)">
@@ -846,7 +849,7 @@
     <div id="import-modal" class="full-modal">
         <div class="p-4 pt-12 flex justify-between items-center border-b border-gray-800">
             <h3 class="font-black text-lg">IMPORT</h3>
-            <button onclick="closeModal('import-modal')" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
+            <button onclick="closeModal('import-modal')" aria-label="Close dialog" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
         </div>
         <div class="p-6 flex flex-col items-center justify-center h-[70%]">
              <form id="import-form" onsubmit="handleImportSubmit(event)" class="w-full">
@@ -866,7 +869,7 @@
     <div id="post-details-modal" class="full-modal">
         <div class="p-4 pt-12 flex justify-between items-center border-b border-gray-800">
             <h3 class="font-black text-lg">FINALIZE DROP</h3>
-            <button onclick="closeModal('post-details-modal'); resetPendingVideo()" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
+            <button onclick="closeModal('post-details-modal'); resetPendingVideo()" aria-label="Close dialog" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
         </div>
         <div class="p-6 flex flex-col overflow-y-auto h-full">
              <p class="text-gray-400 text-xs font-bold mb-2 tracking-widest">SONG TITLE</p>
@@ -941,7 +944,7 @@
     <div id="beats-modal" class="full-modal">
         <div class="p-4 pt-12 flex justify-between items-center border-b border-gray-800">
             <h3 class="font-black text-lg">BEATS</h3>
-            <button onclick="closeModal('beats-modal')" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
+            <button onclick="closeModal('beats-modal')" aria-label="Close dialog" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
         </div>
         <div class="p-4 flex gap-2 overflow-x-auto border-b border-zinc-800">
             <button onclick="loadBeats('')" class="tag-pill active">ALL</button>
@@ -954,7 +957,7 @@
     <div id="battle-modal" class="full-modal">
         <div class="p-4 pt-12 flex justify-between items-center border-b border-gray-800">
             <h3 class="font-black text-lg">🔥 BEAT BATTLES</h3>
-            <button onclick="closeModal('battle-modal')" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
+            <button onclick="closeModal('battle-modal')" aria-label="Close dialog" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
         </div>
         <div class="flex gap-2 p-4 border-b border-zinc-800 overflow-x-auto">
             <button onclick="loadBattles('')" class="tag-pill active">ALL</button>
@@ -967,7 +970,7 @@
     <div id="challenge-modal" class="full-modal">
         <div class="p-4 pt-12 flex justify-between items-center border-b border-gray-800">
             <h3 class="font-black text-lg">CHALLENGES</h3>
-            <button onclick="closeModal('challenge-modal')" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
+            <button onclick="closeModal('challenge-modal')" aria-label="Close dialog" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
         </div>
         <div id="challenge-list" class="flex-1 overflow-y-auto p-4"><p class="text-zinc-500 text-xs text-center mt-8">Loading...</p></div>
     </div>
@@ -992,7 +995,7 @@
     <div id="settings-modal" class="full-modal">
         <div class="p-4 pt-12 flex justify-between items-center border-b border-gray-800">
             <h3 class="font-black text-lg">SETTINGS</h3>
-            <button onclick="closeModal('settings-modal')" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
+            <button onclick="closeModal('settings-modal')" aria-label="Close dialog" class="bg-gray-800 w-8 h-8 rounded-full"><i class="fas fa-times text-xs"></i></button>
         </div>
         <div class="p-6 space-y-2">
             <div onclick="openSheet('notifications-sheet'); fetchNotifications();" class="p-4 bg-zinc-900 rounded-xl flex justify-between items-center cursor-pointer border border-zinc-800 hover:border-zinc-600">
@@ -1443,7 +1446,7 @@
         switchView('profile');
         
         // Instant UI Reset
-        document.getElementById('profile-username').innerHTML = `@${escapeHtml(username)} ${VERIFIED_SVG}`;
+        document.getElementById('profile-username').innerHTML = `@${escapeHtml(username)} ${VERIFIED_SVG} <span id="tier-badge" class="text-xs ml-2"></span>`;
         document.getElementById('profile-bio').innerHTML = skeleton(2);
         document.getElementById('profile-avatar-img').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=000&color=fff`;
         document.getElementById('profile-header-container').style.backgroundImage = 'none';
@@ -1478,6 +1481,7 @@
 
             // Tier badge + avatar border
             const tierEl = document.getElementById('tier-badge');
+            if (!tierEl) return;
             const tiers = { emerging: ['🌱', '#555'], rising: ['🔥', '#f59e0b'], verified: ['✅', '#22c55e'], featured: ['👑', '#ef4444'] };
             const t = tiers[data.tier] || tiers.emerging;
             tierEl.textContent = t[0] + ' ' + data.tier.toUpperCase();
@@ -1619,12 +1623,12 @@
         const source = state.currentProfileTab === 'drops' ? userVideos : savedVideos;
 
         if(source.length === 0) {
-            grid.innerHTML = '<p class="text-zinc-500 text-xs col-span-2 text-center mt-8">No videos yet.</p>';
+            grid.innerHTML = '<div class="col-span-2 text-center mt-8"><p class="text-zinc-400 text-xs mb-4">No videos yet.</p><button onclick="switchView(\'studio\')" class="bg-red-600 text-white px-5 py-2 rounded-full font-bold text-[11px]">DROP YOUR FIRST VIDEO</button></div>';
             return;
         }
 
         source.forEach((item, i) => {
-            grid.innerHTML += `<div class="explore-item" onclick='openUserProfileVideo(${jsString(item.id)})'><video src="${sanitizeUrl(item.video)}" muted></video><div class="explore-overlay"><p class="text-[10px] font-bold">@${escapeHtml(item.username)}</p></div></div>`;
+            grid.innerHTML += `<div class="explore-item" onclick='openUserProfileVideo(${jsString(item.id)})'><video src="${sanitizeUrl(item.video)}" muted preload="metadata"></video><div class="explore-overlay"><p class="text-[10px] font-bold">@${escapeHtml(item.username)}</p></div></div>`;
         });
     }
 
@@ -1941,7 +1945,7 @@
         el.className = 'video-card';
         el.id = 'active-card';
         el.innerHTML = `
-            <video playsinline loop class="w-full h-full object-cover" src="${escapeHtml(sanitizeUrl(data.video))}"></video>
+            <video playsinline loop preload="metadata" class="w-full h-full object-cover" src="${escapeHtml(sanitizeUrl(data.video))}"></video>
             <div class="gesture-layer"></div><div class="overlay-gradient"></div>
             <div class="center-play-icon"><i class="fas fa-play"></i></div><div class="stamp stamp-fire">FIRE</div><div class="stamp stamp-trash">TRASH</div>
             ${data.visibility === 'vault' ? '<div class="absolute top-4 right-4 z-30 bg-amber-600/80 px-2 py-0.5 rounded text-[9px] font-bold text-white backdrop-blur-sm"><i class="fas fa-lock"></i> VAULT</div>' : ''}
@@ -2250,7 +2254,7 @@
     function toggleLyrics(e) { e.stopPropagation(); const overlay = document.getElementById('lyrics-overlay'); if (overlay) { const isOpen = overlay.style.opacity === '1'; overlay.style.opacity = isOpen ? '0' : '1'; overlay.style.pointerEvents = isOpen ? 'none' : 'auto'; } }
 
     let soundVideoCache = [];
-    function openSoundVideos(soundId) { openSheet('sound-sheet'); document.getElementById('sound-videos-list').innerHTML = skeleton(3); (async () => { const vids = await apiRequest('/api/interact?action=get_sound_videos&sound_id=' + encodeURIComponent(soundId)); soundVideoCache = vids; const list = document.getElementById('sound-videos-list'); list.innerHTML = ''; if (!vids.length) { list.innerHTML = '<p class="text-zinc-500 text-xs text-center mt-4">No videos using this sound.</p>'; return; } vids.forEach((v, i) => { list.innerHTML += `<div class="explore-item" onclick="closeSheet('sound-sheet'); playSpecificSoundVideo(${i})"><video src="${sanitizeUrl(v.video)}" muted></video><div class="explore-overlay"><p class="text-[10px] font-bold">@${escapeHtml(v.username)}</p></div></div>`; }); })(); }
+    function openSoundVideos(soundId) { openSheet('sound-sheet'); document.getElementById('sound-videos-list').innerHTML = skeleton(3); (async () => { const vids = await apiRequest('/api/interact?action=get_sound_videos&sound_id=' + encodeURIComponent(soundId)); soundVideoCache = vids; const list = document.getElementById('sound-videos-list'); list.innerHTML = ''; if (!vids.length) { list.innerHTML = '<p class="text-zinc-500 text-xs text-center mt-4">No videos using this sound.</p>'; return; } vids.forEach((v, i) => { list.innerHTML += `<div class="explore-item" onclick="closeSheet('sound-sheet'); playSpecificSoundVideo(${i})"><video src="${sanitizeUrl(v.video)}" muted preload="metadata"></video><div class="explore-overlay"><p class="text-[10px] font-bold">@${escapeHtml(v.username)}</p></div></div>`; }); })(); }
 
     function playSpecificSoundVideo(idx) {
         if (soundVideoCache[idx]) {
@@ -2378,7 +2382,7 @@
             const data = await apiRequest(`/api/chart?mode=${chartMode}&genre=${encodeURIComponent(state.currentChartGenre)}`);
             list.innerHTML = '';
             if (!data || data.length === 0) {
-                list.innerHTML = '<div class="flex flex-col items-center justify-center py-16"><i class="fas fa-chart-bar text-4xl text-zinc-800 mb-4"></i><p class="text-zinc-600 text-xs font-bold">NO VIDEOS YET</p><p class="text-zinc-700 text-[10px] mt-2">Be the first to drop in this genre</p></div>';
+                list.innerHTML = '<div class="flex flex-col items-center justify-center py-16"><i class="fas fa-chart-bar text-4xl text-zinc-800 mb-4"></i><p class="text-zinc-600 text-xs font-bold">NO VIDEOS YET</p><p class="text-zinc-500 text-xs mt-2">Be the first to drop in this genre</p><button onclick="switchView(\'studio\')" class="mt-4 bg-red-600 text-white px-5 py-2 rounded-full font-bold text-[11px]">DROP A VIDEO</button></div>';
                 return;
             }
             data.slice(0, 10).forEach((item, i) => {
@@ -2605,6 +2609,16 @@
     }
 
     // --- SEARCH ---
+    let searchDebounceTimer = null;
+    function debouncedSearch() {
+        const el = document.getElementById('search-results-status');
+        if (el) { el.textContent = 'Searching…'; el.classList.remove('hidden'); }
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(async () => {
+            await handleSearch();
+            if (el) el.classList.add('hidden');
+        }, 250);
+    }
     async function handleSearch() {
         const query = document.getElementById('search-input').value.toLowerCase().trim();
         const searchSource = [...state.feed, ...state.recommendedFeed].filter((v, i, a) => a.findIndex((x) => x.id === v.id) === i);
@@ -2638,9 +2652,9 @@
         grid.innerHTML = '';
         const dataSource = data || getGenreFilteredFeed();
         state.currentGridFeed = dataSource; 
-        if(dataSource.length === 0) { grid.innerHTML = '<p class="text-gray-500 text-xs col-span-2 text-center mt-10">No videos found.</p>'; return; }
+        if(dataSource.length === 0) { grid.innerHTML = '<div class="col-span-2 text-center mt-10"><p class="text-zinc-400 text-xs mb-4">No videos found.</p><button onclick="switchView(\'studio\')" class="bg-red-600 text-white px-5 py-2 rounded-full font-bold text-[11px]">DROP YOUR FIRST VIDEO</button></div>'; return; }
         dataSource.forEach((item, i) => {
-            grid.innerHTML += `<div class="explore-item" onclick="playSpecificVideo(${i})"><video src="${sanitizeUrl(item.video)}" muted></video><div class="explore-overlay"><p class="text-[10px] font-bold">@${escapeHtml(item.username)}</p></div></div>`;
+            grid.innerHTML += `<div class="explore-item" onclick="playSpecificVideo(${i})"><video src="${sanitizeUrl(item.video)}" muted preload="metadata"></video><div class="explore-overlay"><p class="text-[10px] font-bold">@${escapeHtml(item.username)}</p></div></div>`;
         });
     }
 
@@ -2777,7 +2791,7 @@
         try {
             const battles = await apiRequest('/api/interact?action=list_battles' + (status ? '&status=' + status : ''));
             list.innerHTML = '';
-            if (!battles.length) { list.innerHTML = '<div class="flex flex-col items-center justify-center py-16"><i class="fas fa-fire text-4xl text-zinc-800 mb-4"></i><p class="text-zinc-600 text-xs font-bold">NO BATTLES YET</p></div>'; return; }
+            if (!battles.length) { list.innerHTML = '<div class="flex flex-col items-center justify-center py-16"><i class="fas fa-fire text-4xl text-zinc-800 mb-4"></i><p class="text-zinc-400 text-xs font-bold">NO BATTLES YET</p></div>'; return; }
             battles.forEach((b) => {
                 const voteCount = b.votes?.length || 0;
                 const entryCount = b.entries?.length || 0;
