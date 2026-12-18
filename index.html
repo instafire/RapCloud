@@ -1480,6 +1480,19 @@
         fetchProfileData(username);
     }
 
+    function profileCompletion(data) {
+        const steps = [
+            { done: !!(data.avatar && !String(data.avatar).includes('ui-avatars.com')), weight: 25, label: 'ADD A PROFILE PHOTO' },
+            { done: !!(data.bio && data.bio !== 'New Artist' && data.bio !== 'User not found.'), weight: 25, label: 'WRITE YOUR BIO' },
+            { done: !!(data.header || data.header_gradient), weight: 20, label: 'SET A HEADER' },
+            { done: Array.isArray(data.links) && data.links.length > 0, weight: 20, label: 'ADD YOUR LINKS' },
+            { done: !!(data.collab_profile && (data.collab_profile.looking || (data.collab_profile.genres || []).length)), weight: 10, label: 'SET UP COLLAB PROFILE' }
+        ];
+        const pct = steps.reduce((sum, s2) => sum + (s2.done ? s2.weight : 0), 0);
+        const missing = steps.find((s2) => !s2.done);
+        return { pct, next: missing ? missing.label : 'PROFILE COMPLETE' };
+    }
+
     async function fetchProfileData(username) {
         try {
             const data = await apiRequest(`/api/profile?user=${encodeURIComponent(username)}&viewer=${encodeURIComponent(state.currentUser)}&t=${Date.now()}`);
@@ -1531,6 +1544,25 @@
                 if (data.collab_profile.role) tagsLine.innerHTML += `<span class="text-[10px] bg-zinc-800 px-2 py-0.5 rounded font-bold text-zinc-400">${escapeHtml(String(data.collab_profile.role).toUpperCase())}</span>`;
             }
             if (data.mentor) tagsLine.innerHTML += `<span class="text-[10px] bg-zinc-800 px-2 py-0.5 rounded font-bold text-purple-400"><i class="fas fa-graduation-cap"></i> MENTOR</span>`;
+
+            // Profile completion meter (own profile only): nudge the missing pieces
+            if (state.viewingProfileUser === state.currentUser) {
+                const comp = profileCompletion(data);
+                let meterEl = document.querySelector('.profile-completion');
+                if (comp.pct < 100) {
+                    if (!meterEl) {
+                        meterEl = document.createElement('div');
+                        meterEl.className = 'profile-completion';
+                        const bioEl = document.getElementById('profile-bio');
+                        bioEl.parentNode.insertBefore(meterEl, bioEl.nextSibling);
+                    }
+                    meterEl.style.cssText = 'margin-top:10px;text-align:center;cursor:pointer';
+                    meterEl.setAttribute('role', 'button');
+                    meterEl.setAttribute('aria-label', 'Complete your profile');
+                    meterEl.onclick = () => openEditProfile();
+                    meterEl.innerHTML = `<div style="display:flex;align-items:center;gap:8px;justify-content:center"><span style="font-size:10px;font-weight:700;color:#888">PROFILE</span><span style="font-size:14px;font-weight:900;color:#ef4444">${comp.pct}%</span></div><div style="width:140px;height:4px;background:#222;border-radius:2px;margin:4px auto 0;overflow:hidden"><div style="width:${comp.pct}%;height:100%;background:#ef4444;border-radius:2px;transition:width 0.5s"></div></div><p style="font-size:10px;color:#a1a1aa;margin-top:6px;font-weight:700">NEXT: ${escapeHtml(comp.next)} &bull; TAP TO EDIT</p>`;
+                } else if (meterEl) meterEl.remove();
+            }
 
             // Render momentum
             const momMeter = document.querySelector('.momentum-meter') || (() => { const e = document.createElement('div'); e.className = 'momentum-meter'; document.getElementById('profile-bio').parentNode.insertBefore(e, document.getElementById('profile-bio').nextSibling); return e; })();
