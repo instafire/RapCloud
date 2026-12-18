@@ -884,6 +884,19 @@ function buildApp(options = {}) {
         res.sendFile(path.join(PUBLIC_DIR, 'sitemap.xml'));
     });
 
+    // Serve the service worker from the root path so its scope is '/'.
+    // A worker served from /assets/sw.js can only control /assets/*,
+    // which left the PWA unable to manage the app itself.
+    app.get('/sw.js', (req, res) => {
+        res.setHeader('Service-Worker-Allowed', '/');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.sendFile(path.join(PUBLIC_DIR, 'sw.js'));
+    });
+
+    app.get('/manifest.json', (req, res) => {
+        res.sendFile(path.join(PUBLIC_DIR, 'manifest.json'));
+    });
+
     app.use((err, req, res, next) => {
         if (req.file?.path) {
             safeUnlink(req.file.path);
