@@ -1,5 +1,5 @@
-const CACHE = 'rapr-v2';
-const PRECACHE = ['/', '/index.html', '/assets/manifest.json', '/assets/icon-192.png', '/assets/icon-512.png'];
+const CACHE = 'rapr-v3';
+const PRECACHE = ['/', '/index.html', '/assets/manifest.json', '/assets/icon-192.png', '/assets/icon-512.png', '/assets/vendor/tailwind.css', '/assets/vendor/js/hammer.min.js', '/assets/vendor/fontawesome/css/all.min.css', '/assets/vendor/fonts/montserrat.css'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));
   self.skipWaiting();
