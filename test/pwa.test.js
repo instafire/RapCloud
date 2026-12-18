@@ -25,7 +25,7 @@ test('PWA surface: root-scope service worker, manifest, and icons resolve', asyn
     assert.equal(sw.status, 200);
     assert.equal(sw.headers.get('service-worker-allowed'), '/');
     assert.match(sw.headers.get('content-type'), /javascript/);
-    assert.match(await sw.text(), /rapr-v2/);
+    assert.match(await sw.text(), /rapr-v3/);
 
     // Manifest is served and every icon it references exists over HTTP.
     const manifestRes = await fetch(`${base}/assets/manifest.json`);
