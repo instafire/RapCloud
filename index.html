@@ -659,7 +659,7 @@
             <div class="flex gap-2 mb-4">
                 <button onclick="openModal('beats-modal'); loadBeats('')" class="tag-pill flex items-center gap-1"><i class="fas fa-drum"></i> BEATS</button>
                 <button onclick="openModal('challenge-modal'); loadChallenges()" class="tag-pill flex items-center gap-1"><i class="fas fa-trophy"></i> CHALLENGES</button>
-                <button onclick="openModal('battle-modal'); loadBattles()" class="tag-pill flex items-center gap-1" style="color:#ef4444;border-color:#ef4444"><i class="fas fa-fire"></i> BATTLES</button>
+                <button onclick="switchView('battles')" class="tag-pill flex items-center gap-1" style="color:#ef4444;border-color:#ef4444"><i class="fas fa-fire"></i> BATTLES</button>
             </div>
             <p id="search-results-status" class="hidden text-zinc-500 text-[11px] font-bold mb-2" role="status" aria-live="polite"></p>
             <div id="explore-results-users" class="mb-6 hidden"></div>
@@ -683,6 +683,20 @@
             </div>
         </div>
         <div class="pb-24 px-4 pt-4" id="charts-list"></div>
+    </div>
+
+    <div id="view-battles" class="view-section bg-black overflow-y-auto">
+        <div class="p-6 pt-20 pb-0 sticky top-0 bg-black/95 backdrop-blur z-20 border-b border-gray-800">
+            <h2 class="text-3xl font-black italic tracking-tighter">BEAT <span class="text-red-600">BATTLES</span></h2>
+            <p class="text-[10px] text-gray-400 font-bold mt-1 tracking-widest mb-4">HEAD TO HEAD &bull; CROWD DECIDES &bull; 10 VOTES CLOSES IT</p>
+            <div class="flex gap-2 overflow-x-auto pb-4" role="tablist" aria-label="Battle status filter">
+                <button onclick="loadBattlesView('')" id="battle-filter-all" class="battle-filter-pill tag-pill active border-white bg-white text-black">ALL</button>
+                <button onclick="loadBattlesView('voting')" id="battle-filter-voting" class="battle-filter-pill tag-pill">VOTING</button>
+                <button onclick="loadBattlesView('pending')" id="battle-filter-pending" class="battle-filter-pill tag-pill">PENDING</button>
+                <button onclick="loadBattlesView('closed')" id="battle-filter-closed" class="battle-filter-pill tag-pill">CLOSED</button>
+            </div>
+        </div>
+        <div class="pb-24 px-4 pt-4" id="battles-list"></div>
     </div>
 
     <div id="view-studio" class="view-section bg-zinc-900">
@@ -2421,6 +2435,7 @@
         document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
         if(view!=='studio') document.getElementById('nav-'+view)?.classList.add('active');
         if (view === 'explore') loadTrendingTags();
+        if (view === 'battles') loadBattlesView(state.battlesFilter || '');
         const currentData = state.displayFeed[state.currentIndex];
         if (view !== 'home' && currentData) showMiniPlayer(currentData);
         if (view === 'home') hideMiniPlayer();
@@ -2795,8 +2810,82 @@
             battles.forEach((b) => {
                 const voteCount = b.votes?.length || 0;
                 const entryCount = b.entries?.length || 0;
-                list.innerHTML += `<div class="p-4 bg-zinc-900 rounded-xl mb-3 border border-zinc-800"><div class="flex justify-between items-start"><div><p class="text-sm font-bold text-white">⚔️ @${escapeHtml(b.artist1_name)} vs @${escapeHtml(b.artist2_name)}</p><p class="text-[10px] text-zinc-500 mt-1">${entryCount}/2 entries • ${voteCount} votes • ${b.status.toUpperCase()}</p></div>${b.status === 'voting' ? `<button onclick="showToast('Voting: use the cast_vote action','info')" class="text-[9px] font-bold text-red-500 bg-red-900/20 px-3 py-1.5 rounded">VOTE</button>` : b.winner ? `<span class="text-[9px] font-bold text-green-500">🏆 @${escapeHtml(b.winner)}</span>` : ''}</div></div>`;
+                list.innerHTML += `<div class="p-4 bg-zinc-900 rounded-xl mb-3 border border-zinc-800"><div class="flex justify-between items-start"><div><p class="text-sm font-bold text-white">⚔️ @${escapeHtml(b.artist1_name)} vs @${escapeHtml(b.artist2_name)}</p><p class="text-[10px] text-zinc-500 mt-1">${entryCount}/2 entries • ${voteCount} votes • ${b.status.toUpperCase()}</p></div>${b.status === 'voting' ? `<button onclick="closeModal('battle-modal'); switchView('battles')" class="text-[9px] font-bold text-red-500 bg-red-900/20 px-3 py-1.5 rounded">VOTE</button>` : b.winner ? `<span class="text-[9px] font-bold text-green-500">🏆 @${escapeHtml(b.winner)}</span>` : ''}</div></div>`;
             });
+        } catch { list.innerHTML = '<p class="text-zinc-500 text-xs text-center mt-8">Could not load battles.</p>'; }
+    }
+
+    /* --- BATTLES VIEW --- */
+    function battleVoteTally(b) {
+        const tally = {};
+        (b.entries || []).forEach((e) => { tally[e.username] = 0; });
+        (b.votes || []).forEach((v) => { if (tally[v.entry] !== undefined) tally[v.entry] += 1; });
+        return tally;
+    }
+
+    async function castBattleVote(battleId, entryUsername) {
+        try {
+            const res = await apiRequest('/api/interact', { method: 'POST', body: { action: 'cast_vote', battle_id: battleId, entry_username: entryUsername } });
+            if (res && res.success === false) { showToast(res.message || 'Could not vote.', 'error'); return; }
+            showToast('Vote counted!', 'success');
+            loadBattlesView(state.battlesFilter || '');
+        } catch (e) { showToast(e.message || 'Could not vote.', 'error'); }
+    }
+
+    async function joinBattlePrompt(battleId) {
+        const url = prompt('Paste the video URL for your battle entry:');
+        if (!url) return;
+        try {
+            const res = await apiRequest('/api/interact', { method: 'POST', body: { action: 'join_battle', battle_id: battleId, video_url: url } });
+            if (res && res.success === false) { showToast(res.message || 'Could not join.', 'error'); return; }
+            showToast('Entry locked in!', 'success');
+            loadBattlesView(state.battlesFilter || '');
+        } catch (e) { showToast(e.message || 'Could not join.', 'error'); }
+    }
+
+    function renderBattleCard(b) {
+        const tally = battleVoteTally(b);
+        const totalVotes = (b.votes || []).length;
+        const entryFor = (name) => (b.entries || []).find((e) => e.username === name);
+        const panel = (name) => {
+            const entry = entryFor(name);
+            const votes = tally[name] || 0;
+            const pct = totalVotes ? Math.round((votes / totalVotes) * 100) : 0;
+            const media = entry && entry.video_url
+                ? `<video src="${escapeHtml(sanitizeUrl(entry.video_url))}" muted preload="metadata" class="w-full h-36 object-cover rounded-lg bg-zinc-900" playsinline></video>`
+                : '<div class="w-full h-36 rounded-lg bg-zinc-900 flex items-center justify-center text-zinc-600 text-[10px] font-bold">NO ENTRY YET</div>';
+            const voteBtn = b.status === 'voting' && entry
+                ? `<button onclick="castBattleVote(${escapeHtml(jsString(b.id))}, ${escapeHtml(jsString(name))})" class="w-full mt-3 bg-red-600 text-white font-black text-xs py-3 rounded-full" style="min-height:44px">VOTE @${escapeHtml(name)} &bull; ${votes}</button>`
+                : `<p class="text-center text-[10px] font-bold text-zinc-500 mt-3">${votes} VOTES &bull; ${pct}%</p>`;
+            return `<div class="flex-1 min-w-0"><p class="text-sm font-black text-white truncate">@${escapeHtml(name)}</p><div class="mt-2">${media}</div>${voteBtn}</div>`;
+        };
+        let footer = '';
+        if (b.status === 'closed' && b.winner) footer = `<p class="text-center text-xs font-black text-green-400 mt-4">\u{1F3C6} WINNER: @${escapeHtml(b.winner)}</p>`;
+        else if (b.status === 'pending') {
+            const mine = state.currentUser && (b.artist1_name === state.currentUser || b.artist2_name === state.currentUser);
+            const entered = (b.entries || []).some((e) => e.username === state.currentUser);
+            footer = mine && !entered
+                ? `<button onclick="joinBattlePrompt(${escapeHtml(jsString(b.id))})" class="w-full mt-4 bg-white text-black font-black text-xs py-3 rounded-full" style="min-height:44px">JOIN YOUR ENTRY</button>`
+                : '<p class="text-center text-[10px] font-bold text-zinc-500 mt-4">WAITING FOR ENTRIES</p>';
+        }
+        return `<div class="p-4 bg-zinc-950 rounded-2xl mb-4 border border-zinc-800"><div class="flex justify-between items-center mb-3"><span class="text-[9px] font-black tracking-widest ${b.status === 'voting' ? 'text-red-500' : 'text-zinc-500'}">${escapeHtml(String(b.status || '').toUpperCase())}</span><span class="text-[9px] font-bold text-zinc-600">${totalVotes} VOTES</span></div><div class="flex gap-3">${panel(b.artist1_name)}<div class="self-center text-zinc-600 font-black italic">VS</div>${panel(b.artist2_name)}</div>${footer}</div>`;
+    }
+
+    async function loadBattlesView(status) {
+        state.battlesFilter = status || '';
+        const list = document.getElementById('battles-list');
+        if (!list) return;
+        document.querySelectorAll('.battle-filter-pill').forEach((el) => el.classList.remove('active', 'bg-white', 'text-black', 'border-white'));
+        const pill = document.getElementById('battle-filter-' + (status || 'all'));
+        if (pill) pill.classList.add('active', 'bg-white', 'text-black', 'border-white');
+        list.innerHTML = '<p class="text-zinc-500 text-xs text-center mt-8">Loading battles...</p>';
+        try {
+            const battles = await apiRequest('/api/interact?action=list_battles' + (status ? '&status=' + encodeURIComponent(status) : ''));
+            if (!battles.length) {
+                list.innerHTML = '<div class="flex flex-col items-center justify-center py-16"><i class="fas fa-fire text-4xl text-zinc-800 mb-4"></i><p class="text-zinc-400 text-xs font-bold">NO BATTLES YET</p><p class="text-zinc-500 text-xs mt-2">Start one from a beat in the Beats market.</p></div>';
+                return;
+            }
+            list.innerHTML = battles.map(renderBattleCard).join('');
         } catch { list.innerHTML = '<p class="text-zinc-500 text-xs text-center mt-8">Could not load battles.</p>'; }
     }
 
