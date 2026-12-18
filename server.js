@@ -210,6 +210,10 @@ function buildApp(options = {}) {
     app.use((req, res, next) => {
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        // Clickjacking: only RapCloud itself may frame its pages.
+        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+        // The app never uses these device APIs; deny them outright.
+        res.setHeader('Permissions-Policy', 'geolocation=(), payment=(), usb=()');
         next();
     });
     app._store = store;
@@ -913,10 +917,22 @@ function buildApp(options = {}) {
     return app;
 }
 
+// Socket.IO CORS: explicit allowlist when CORS_ORIGINS is set
+// (comma-separated). Production defaults to the live origin only;
+// local development stays open.
+function socketCorsOrigin() {
+    const configured = String(process.env.CORS_ORIGINS || '')
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean);
+    if (configured.length) return configured;
+    return process.env.NODE_ENV === 'production' ? ['https://rap.genznewz.com'] : '*';
+}
+
 function startServer() {
     const app = buildApp();
     const httpServer = createServer(app);
-    const io = new Server(httpServer, { cors: { origin: '*' } });
+    const io = new Server(httpServer, { cors: { origin: socketCorsOrigin() } });
     app.set('io', io);
 
     io.use((socket, next) => {
