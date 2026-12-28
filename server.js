@@ -257,6 +257,15 @@ function buildApp(options = {}) {
     });
     const app = express();
     app.disable('x-powered-by');
+    // Behind a tunnel/reverse proxy every request arrives from the proxy's
+    // IP, collapsing all rate limiters into one shared bucket. Setting
+    // TRUST_PROXY (hop count, "true", or a subnet list) makes Express use
+    // X-Forwarded-For for req.ip. Off by default: with no proxy in front,
+    // trusting the header would let clients spoof their IP.
+    const trustProxy = process.env.TRUST_PROXY;
+    if (trustProxy) {
+        app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy === 'true' ? true : trustProxy);
+    }
     app.use((req, res, next) => {
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
